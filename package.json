@@ -1,7 +1,7 @@
 {
   "name": "dsh-crypto-tracker",
-  "version": "0.1.0",
-  "description": "DeepSeek Harness plugin for EVM, Solana, Tron and Bitcoin tracking with Etherscan, Blockscout, Helius, TronGrid, mempool.space, LI.FI/LayerZero cross-chain status, DefiLlama pricing, GoPlus token-security signals and MetaSleuth labels.",
+  "version": "0.2.0",
+  "description": "DeepSeek Harness plugin for EVM, Solana, Tron and Bitcoin tracking with Etherscan, Blockscout, Helius, TronGrid, mempool.space, LI.FI/LayerZero cross-chain status, EVM ABI/log decoding, native Tron transfers, DefiLlama pricing, GoPlus token-security signals and MetaSleuth labels.",
   "author": "Fiagainster",
   "homepage": "https://github.com/Fiagainster/dsh-crypto-tracker#readme",
   "repository": {

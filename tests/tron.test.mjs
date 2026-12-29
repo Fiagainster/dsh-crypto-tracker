@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  TronGridClient, isTronAddress, normalizeTronTransfer, filterTronTransfers,
+  TronGridClient, isTronAddress, normalizeTronTransfer, normalizeTronNativeTransfers,
+  tronBase58ToHex, tronHexToBase58, filterTronTransfers,
   TRONGRID_TEST_CONTRACT,
 } from '../lib/tron.js'
 
@@ -41,6 +42,46 @@ test('normalizeTronTransfer handles TRC-20 Transfer records, ms timestamps and r
   assert.equal(transfer.hash, 'tx-1')
   assert.equal(normalizeTronTransfer({ block_timestamp: 1, from: WALLET, to: OTHER, type: 'Approval', value: '1', token_info: {} }, WALLET), null)
   assert.equal(normalizeTronTransfer({ block_timestamp: 1, from: WALLET, to: WALLET, type: 'Transfer', value: '1', token_info: {} }, WALLET), null)
+})
+
+test('Tron hex/Base58 conversion and native TransferContract normalization', () => {
+  const walletHex = '41608f8da72479edc7dd921e4c30bb7e7cddbe722e'
+  const otherHex = '41a1749d3046533425557e8e0a3b1bca43b94a299a'
+  assert.equal(tronHexToBase58(walletHex), WALLET)
+  assert.equal(tronHexToBase58(`0x${walletHex}`), WALLET)
+  assert.equal(tronBase58ToHex(WALLET), walletHex)
+  assert.equal(tronHexToBase58('42' + '0'.repeat(40)), null)
+
+  const rows = normalizeTronNativeTransfers({
+    txID: 'trx-tx-1',
+    blockNumber: 100,
+    block_timestamp: 1700000000000,
+    ret: [{ contractRet: 'SUCCESS' }],
+    raw_data: {
+      contract: [{
+        type: 'TransferContract',
+        parameter: { value: { owner_address: otherHex, to_address: walletHex, amount: 2500000 } },
+      }],
+    },
+  }, WALLET)
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].direction, 'in')
+  assert.equal(rows[0].from, OTHER)
+  assert.equal(rows[0].to, WALLET)
+  assert.equal(rows[0].counterparty, OTHER)
+  assert.equal(rows[0].asset.kind, 'native')
+  assert.equal(rows[0].asset.symbol, 'TRX')
+  assert.equal(rows[0].amount.formatted, '2.5')
+  assert.equal(rows[0].timestamp, 1700000000)
+  assert.equal(rows[0].source, 'trx-transfer')
+
+  assert.deepEqual(normalizeTronNativeTransfers({
+    txID: 'trx-failed', block_timestamp: 1, ret: [{ contractRet: 'REVERT' }],
+    raw_data: { contract: [{ type: 'TransferContract', parameter: { value: { owner_address: walletHex, to_address: otherHex, amount: 1 } } }] },
+  }, WALLET), [])
+  assert.deepEqual(normalizeTronNativeTransfers({
+    txID: 'trx-contract', raw_data: { contract: [{ type: 'TriggerSmartContract', parameter: { value: {} } }] },
+  }, WALLET), [])
 })
 
 test('filterTronTransfers filters by direction and asset and reports truncation', () => {
@@ -199,4 +240,33 @@ test('TronGridClient follows pagination fingerprints up to the requested page co
   assert.equal(usage.records.length, 2)
   await client.trc20Transfers(WALLET, { pages: 3, fresh: true })
   assert.equal(urls.length, 4)
+})
+
+test('TronGridClient queries confirmed native transactions with fingerprint pagination', async () => {
+  const usage = usageSpy()
+  const urls = []
+  const client = new TronGridClient({
+    getApiKey: async () => 'key', usage, now: () => 1_700_000_000_000,
+    fetchImpl: async (url) => {
+      const target = new URL(String(url))
+      urls.push(target)
+      const fingerprint = target.searchParams.get('fingerprint')
+      return new Response(JSON.stringify({
+        data: [{ txID: fingerprint ? 'tx-native-2' : 'tx-native-1' }],
+        success: true,
+        meta: fingerprint ? {} : { fingerprint: 'native-page-2' },
+      }), { status: 200 })
+    },
+  })
+  const page = await client.nativeTransfers(WALLET, { pages: 2, limit: 100 })
+  assert.equal(page.items.length, 2)
+  assert.equal(page.pagesFetched, 2)
+  assert.deepEqual(page.items.map(item => item.txID), ['tx-native-1', 'tx-native-2'])
+  assert.equal(urls[0].pathname, `/v1/accounts/${WALLET}/transactions`)
+  assert.equal(urls[0].searchParams.get('only_confirmed'), 'true')
+  assert.equal(urls[0].searchParams.get('order_by'), 'block_timestamp,desc')
+  assert.equal(urls[0].searchParams.get('limit'), '100')
+  assert.equal(urls[0].searchParams.has('fingerprint'), false)
+  assert.equal(urls[1].searchParams.get('fingerprint'), 'native-page-2')
+  assert.ok(usage.records.every(record => record.platform === 'trongrid' && record.action === 'native.transfers'))
 })

@@ -110,6 +110,7 @@ function harness(overrides = {}) {
     async trc20Balances() { return { items: [], meta: null } },
     async trc20Info() { return [] },
     async trc20Transfers() { return { items: [], meta: null } },
+    async nativeTransfers() { return { items: [], meta: null } },
   }
   const mempool = {
     async address() { return { address: A, chain_stats: {}, mempool_stats: {} } },
@@ -206,6 +207,7 @@ test('explainTransaction combines the transaction, receipt and block timestamp',
   assert.equal(result.transaction.input.knownSelectorLabel, 'transfer(address,uint256)')
   assert.equal(result.transaction.timestamp, 0x65f00000)
   assert.equal(result.pending, false)
+  assert.equal(result.abiDecoding, undefined)
   assert.match(result.links.etherscan, /\/tx\//)
   assert.equal(usage.records.length, 0)
 })
@@ -223,6 +225,67 @@ test('a failed receipt lookup is reported as unknown rather than as a pending tr
   assert.equal(result.transaction.status, 'unknown')
   assert.equal(result.transaction.fee, null)
   assert.ok(result.warnings.some(text => text.includes('交易回执查询失败')))
+})
+
+test('explainTransaction attaches Blockscout ABI decoding when available and honors decode flags', async () => {
+  const { app, settings } = harness()
+  settings.platforms.blockscout = true
+  let transactionCalls = 0
+  let logCalls = 0
+  app.blockscout = {
+    async transaction() {
+      transactionCalls += 1
+      return {
+        decoded_input: {
+          method_call: 'transfer(address,uint256)',
+          method_id: '0xa9059cbb',
+          parameters: [
+            { name: 'to', type: 'address', value: '0xabc' },
+            { name: 'value', type: 'uint256', value: '1000000' },
+          ],
+        },
+      }
+    },
+    async transactionLogs() {
+      logCalls += 1
+      return {
+        pagesFetched: 1,
+        hasMore: true,
+        items: [{
+          index: 0,
+          address: { hash: '0xtoken' },
+          decoded: {
+            method_call: 'Transfer(address,address,uint256)',
+            method_id: '0xddf252ad',
+            parameters: [
+              { name: 'from', type: 'address', indexed: true, value: '0xfrom' },
+              { name: 'to', type: 'address', indexed: true, value: '0xto' },
+              { name: 'value', type: 'uint256', indexed: false, value: '1000000' },
+            ],
+          },
+        }],
+      }
+    },
+  }
+  const hash = '0x' + '1'.repeat(64)
+  const result = await app.explainTransaction({ txHash: hash, decodeLogLimit: 1 })
+  assert.equal(result.abiDecoding.source, 'blockscout')
+  assert.equal(result.abiDecoding.input.methodCall, 'transfer(address,uint256)')
+  assert.equal(result.abiDecoding.logs.fetched, 1)
+  assert.equal(result.abiDecoding.logs.hasMore, true)
+  assert.equal(result.abiDecoding.logs.items[0].event, 'Transfer(address,address,uint256)')
+  assert.equal(result.transaction.status, 'success')
+
+  const skipped = await app.explainTransaction({ txHash: hash, decode: false })
+  assert.equal(skipped.abiDecoding, undefined)
+  assert.equal(transactionCalls, 1)
+  assert.equal(logCalls, 1)
+
+  settings.platforms.blockscout = false
+  const forced = await app.explainTransaction({ txHash: hash, decode: true })
+  assert.equal(forced.ok, true)
+  assert.equal(forced.abiDecoding, undefined)
+  assert.ok(forced.warnings.some(text => text.includes('ABI/日志解码失败')))
 })
 
 test('platform switches gate tool operations', async () => {
@@ -607,6 +670,7 @@ test('Tron wallet overview prices TRX/TRC-20 balances and only returns confirmed
         meta: { fingerprint: 'transfers-next' },
       }
     },
+    async nativeTransfers() { return { items: [], meta: null, pagesFetched: 0 } },
   }
   const pricing = {
     historical: async () => ({}),
@@ -656,6 +720,7 @@ test('Tron wallet overview prices TRX/TRC-20 balances and only returns confirmed
 
   app.trongrid = {
     trc20Transfers: trongrid.trc20Transfers,
+    nativeTransfers: trongrid.nativeTransfers,
     async account() { throw new Error('account should be skipped') },
     async trc20Balances() { throw new Error('balances should be skipped') },
     async trc20Info() { throw new Error('metadata should be skipped') },
@@ -668,6 +733,80 @@ test('Tron wallet overview prices TRX/TRC-20 balances and only returns confirmed
   assert.equal(noBalances.includeBalances, false)
   assert.equal(transferCalls, 3)
   assert.equal(noBalances.transfers.length, 1)
+})
+
+test('Tron wallet overview returns native TRX transfers separately and can skip them', async () => {
+  const TRON_WALLET = 'TJmmqjb1DK9TTZbQXzRQ2AuA94z4gKAPFh'
+  const TRON_OTHER = 'TQguVRm3tDmZG7AeZ47Mk6qi6GTF1ZDqkZ'
+  const WALLET_HEX = '41608f8da72479edc7dd921e4c30bb7e7cddbe722e'
+  const OTHER_HEX = '41a1749d3046533425557e8e0a3b1bca43b94a299a'
+  const USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
+  let nativeCalls = 0
+  const { app } = harness()
+  app.trongrid = {
+    async trc20Transfers() {
+      return {
+        pagesFetched: 1,
+        meta: { fingerprint: 'trc20-next' },
+        items: [{
+          block_timestamp: 1700000002000, from: TRON_OTHER, to: TRON_WALLET, type: 'Transfer', value: '1000000',
+          transaction_id: 'trc20-in', token_info: { address: USDT, decimals: 6, name: 'Tether USD', symbol: 'USDT' },
+        }],
+      }
+    },
+    async nativeTransfers() {
+      nativeCalls += 1
+      return {
+        pagesFetched: 1,
+        meta: { fingerprint: 'native-next' },
+        items: [
+          {
+            txID: 'trx-in', block_timestamp: 1700000000000, ret: [{ contractRet: 'SUCCESS' }],
+            raw_data: { contract: [{ type: 'TransferContract', parameter: { value: { owner_address: OTHER_HEX, to_address: WALLET_HEX, amount: 2500000 } } }] },
+          },
+          {
+            txID: 'trx-contract', block_timestamp: 1700000001000, ret: [{ contractRet: 'SUCCESS' }],
+            raw_data: { contract: [{ type: 'TriggerSmartContract', parameter: { value: {} } }] },
+          },
+        ],
+      }
+    },
+    async account() { throw new Error('account should be skipped') },
+    async trc20Balances() { throw new Error('balances should be skipped') },
+    async trc20Info() { throw new Error('metadata should be skipped') },
+  }
+  const result = await app.tronWalletOverview({
+    address: TRON_WALLET, limit: 5, includeBalances: false, includeUsd: false, includeSecurity: false,
+  })
+  assert.equal(result.transfers.length, 1)
+  assert.equal(result.transfers[0].asset.symbol, 'USDT')
+  assert.equal(result.nativeTransfers.length, 1)
+  assert.equal(result.nativeTransfers[0].asset.symbol, 'TRX')
+  assert.equal(result.nativeTransfers[0].direction, 'in')
+  assert.equal(result.nativeTransfers[0].amount.formatted, '2.5')
+  assert.equal(result.nativeTransfersFetched, 2)
+  assert.equal(result.nativeTransfersParsed, 1)
+  assert.equal(result.nativeTransfersMatched, 1)
+  assert.equal(result.nativeTransfersReturned, 1)
+  assert.equal(result.nativeTransfersAvailable, true)
+  assert.equal(result.coverage.nativePagesRequested, 1)
+  assert.equal(result.coverage.nativePagesFetched, 1)
+  assert.equal(result.coverage.nativeHasMore, true)
+  assert.equal(result.coverage.nativeTransactionsSkipped, 1)
+
+  const nativeOnly = await app.tronWalletOverview({
+    address: TRON_WALLET, limit: 5, includeBalances: false, includeUsd: false, includeSecurity: false, asset: 'TRX',
+  })
+  assert.equal(nativeOnly.transfers.length, 0)
+  assert.equal(nativeOnly.nativeTransfers.length, 1)
+
+  const withoutNative = await app.tronWalletOverview({
+    address: TRON_WALLET, limit: 5, includeBalances: false, includeUsd: false, includeSecurity: false, includeNativeTransfers: false,
+  })
+  assert.equal(nativeCalls, 2)
+  assert.equal(withoutNative.nativeTransfers, undefined)
+  assert.equal(withoutNative.coverage.nativePagesFetched, undefined)
+  assert.equal(withoutNative.transfers.length, 1)
 })
 
 test('address router detects EVM, Solana and Tron formats and delegates to the matching tool', async () => {

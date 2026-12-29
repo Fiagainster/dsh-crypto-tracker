@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BlockscoutClient, blockscoutTxToFlowRow, blockscoutTokenTransferToFlowRow,
-  blockscoutInternalToFlowRow, normalizeBlockscoutAddress,
+  blockscoutInternalToFlowRow, normalizeBlockscoutAddress, normalizeBlockscoutTransactionDecoding,
 } from '../lib/blockscout.js'
 
 function usageSpy() {
@@ -82,6 +82,98 @@ test('Blockscout collect stops after the page budget and reports hasMore', async
   assert.equal(result.pagesFetched, 2)
   assert.equal(result.hasMore, true)
   assert.ok(result.nextPageParams)
+})
+
+test('Blockscout transaction and log methods use chain-scoped paths and paginate logs', async () => {
+  const usage = usageSpy()
+  const urls = []
+  const hash = '0x' + 'a'.repeat(64)
+  const fetchImpl = async url => {
+    const target = new URL(String(url))
+    urls.push(target)
+    if (target.pathname.endsWith('/logs')) {
+      const second = target.searchParams.has('index')
+      return jsonResponse({
+        items: [{ index: second ? 1 : 0 }],
+        next_page_params: second ? null : { index: 1, block_number: 5 },
+      })
+    }
+    return jsonResponse({ decoded_input: { method_call: 'transfer(address,uint256)', method_id: 'a9059cbb', parameters: [] } })
+  }
+  const client = new BlockscoutClient({ getApiKey: async () => 'bs-key', usage, fetchImpl, minIntervalMs: 0 })
+  const transaction = await client.transaction(1, hash)
+  assert.equal(transaction.decoded_input.method_call, 'transfer(address,uint256)')
+  const logs = await client.transactionLogs(1, hash, { pages: 2 })
+  assert.equal(logs.items.length, 2)
+  assert.equal(logs.pagesFetched, 2)
+  assert.equal(urls[0].pathname, `/1/api/v2/transactions/${hash}`)
+  assert.equal(urls[1].pathname, `/1/api/v2/transactions/${hash}/logs`)
+  assert.equal(urls[2].searchParams.get('index'), '1')
+  assert.deepEqual(usage.records.map(record => record.action), ['transaction', 'transaction.logs', 'transaction.logs'])
+})
+
+test('Blockscout transaction decoding normalizer keeps input, decoded events and raw fallback logs', () => {
+  const decoded = normalizeBlockscoutTransactionDecoding({
+    decoded_input: {
+      method_call: 'transfer(address,uint256)',
+      method_id: 'a9059cbb',
+      parameters: [
+        { name: 'to', type: 'address', value: '0xabc' },
+        { name: 'value', type: 'uint256', value: '1000000' },
+      ],
+    },
+  }, {
+    pagesFetched: 1,
+    hasMore: true,
+    items: [
+      {
+        index: 0,
+        address: { hash: '0xtoken' },
+        decoded: {
+          method_call: 'Transfer(address,address,uint256)',
+          method_id: 'ddf252ad',
+          parameters: [
+            { name: 'from', type: 'address', indexed: true, value: '0xfrom' },
+            { name: 'to', type: 'address', indexed: true, value: '0xto' },
+            { name: 'value', type: 'uint256', indexed: false, value: '1000000' },
+          ],
+        },
+      },
+      {
+        index: 1,
+        address: { hash: '0xother' },
+        decoded: null,
+        topics: ['0xdeadbeef'],
+        data: '0x1234',
+      },
+    ],
+  }, { logLimit: 1 })
+
+  assert.equal(decoded.source, 'blockscout')
+  assert.equal(decoded.input.methodCall, 'transfer(address,uint256)')
+  assert.equal(decoded.input.methodId, '0xa9059cbb')
+  assert.equal(decoded.logs.items[0].eventId, '0xddf252ad')
+  assert.deepEqual(decoded.input.parameters[1], { name: 'value', type: 'uint256', value: '1000000' })
+  assert.equal(decoded.logs.fetched, 2)
+  assert.equal(decoded.logs.decoded, 1)
+  assert.equal(decoded.logs.undecoded, 1)
+  assert.equal(decoded.logs.returned, 1)
+  assert.equal(decoded.logs.truncated, true)
+  assert.equal(decoded.logs.hasMore, true)
+  assert.equal(decoded.logs.pagesFetched, 1)
+  assert.equal(decoded.logs.items.length, 1)
+  assert.equal(decoded.logs.items[0].event, 'Transfer(address,address,uint256)')
+  assert.equal(decoded.logs.items[0].parameters[2].value, '1000000')
+
+  const all = normalizeBlockscoutTransactionDecoding({}, {
+    pagesFetched: 1,
+    hasMore: false,
+    items: [{ index: 1, address: { hash: '0xother' }, decoded: null, topics: ['0xdeadbeef'], data: '0x1234' }],
+  })
+  assert.equal(all.input, null)
+  assert.equal(all.logs.items[0].event, null)
+  assert.deepEqual(all.logs.items[0].topics, ['0xdeadbeef'])
+  assert.equal(all.logs.items[0].data, '0x1234')
 })
 
 test('Blockscout client classifies auth, rate-limit, missing-resource and missing-key failures without leaking the key', async () => {

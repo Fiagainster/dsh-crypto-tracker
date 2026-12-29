@@ -22,13 +22,13 @@ export const SKILLS = [
     name: 'crypto-tracker',
     file: 'crypto-tracker.md',
     source: 'runtime',
-    description: '虚拟币追踪插件的操作入口：按链选择 Ethereum/Blockscout、Helius(Solana)、TronGrid(Tron)、mempool.space(Bitcoin)、LI.FI/LayerZero 与 MetaSleuth 工具，解读 DefiLlama 近似 USD 估值与 GoPlus 安全信号，遵守免费额度与数据边界。',
+    description: '虚拟币追踪插件的操作入口：按链选择 Ethereum/Blockscout、Helius(Solana)、TronGrid(Tron)、mempool.space(Bitcoin)、LI.FI/LayerZero 与 MetaSleuth 工具，使用 Tron 原生 TRX 转账和 EVM ABI/日志解码，遵守额度、覆盖范围与证据边界。',
   },
   {
     name: 'crypto-onchain-tracing',
     file: 'crypto-onchain-tracing.md',
     source: 'runtime',
-    description: '用链上证据分析 EVM、Solana、Tron 与 Bitcoin 地址、交易、跨链状态和资金流向：结合分页/首屏数据、UTXO 净变化、近似 USD 估值与第三方安全信号，核对对手方标签、逐步跟进，并区分事实、推断与未知。',
+    description: '用链上证据分析 EVM、Solana、Tron 与 Bitcoin 地址、交易、跨链状态和资金流向：结合有限分页/首屏数据、ABI 与日志解码、UTXO 净变化、近似 USD 估值与第三方安全信号，核对对手方标签、逐步跟进，并区分事实、推断与未知。',
   },
 ]
 

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "虚拟币追踪",
-    "description": "查询 EVM、Solana、Tron 与 Bitcoin 链上数据：Etherscan 与 Blockscout 提供 EVM 交易，Helius 提供 Solana 余额/转账，TronGrid 提供 TRX/TRC-20 余额与转账，mempool.space 提供无需 Key 的 Bitcoin 余额、交易与 UTXO；LI.FI 与 LayerZero Scan 提供跨链状态，DefiLlama 提供近似 USD 估值，GoPlus 提供第三方代币安全信号，MetaSleuth Address Label API 补充地址标签。在「设置 → 虚拟币追踪」中配置平台、密钥与默认链，查看本插件用量与免费额度；内置 Agent 工具和学习用 Skill。免费链、额度与首屏覆盖范围以平台为准，MetaSleuth 风险评分需另行购买，本插件未接入。"
+    "description": "查询 EVM、Solana、Tron 与 Bitcoin 链上数据：Etherscan 与 Blockscout 提供 EVM 交易、ABI 与日志解码，Helius 提供 Solana 余额/转账，TronGrid 提供 TRX/TRC-20 余额、TRC-20 与原生 TRX 转账，mempool.space 提供无需 Key 的 Bitcoin 余额、交易与 UTXO；LI.FI 与 LayerZero Scan 提供跨链状态，DefiLlama 提供近似 USD 估值，GoPlus 提供第三方代币安全信号，MetaSleuth Address Label API 补充地址标签。在「设置 → 虚拟币追踪」中配置平台、密钥与默认链，查看本插件用量与免费额度；内置 Agent 工具和 Skill。免费链、额度与首屏覆盖范围以平台为准，MetaSleuth 风险评分需另行购买，本插件未接入。"
   }
 }
