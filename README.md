@@ -199,7 +199,7 @@ Skill 会指导 Agent 不要随意给所有对手方打标签、不要把标签�
 - GoPlus 的代币安全结果是第三方在检查时点的启发式信号，可能误报、漏报或过时；`isMintable`、`isBlacklisted`、`ownerChangeBalance` 等中心化控制也可能存在于主流资产。插件不提供风险评分、审计结论或“安全/诈骗”的二元判定。
 - Solana 的 GoPlus 字段是另一套结构（mintable/freezable/closable/metadataMutable/transferHook 等），`trusted_token` 也只是其自身标记；不要直接套用 EVM 的 `isOpenSource`/`buyTax` 等结论，也不要把单字段当作诈骗结论。
 - Solana 的 Helius Wallet API 余额只返回**第一页**（请求 `limit=100`，另含原生 SOL，可能返回 101 项）；转账默认第一页，可用 `pages` 最多取 5 页（每页 100 条），但仍不是完整持仓/完整交易历史或程序调用；`hasMore=true` 表示仍有更早记录。Helius Wallet API 为 Beta，响应字段可能变化。
-- Tron 工具只覆盖 TRC-20 `Transfer` 记录和部分 TRC-20 余额；不包含 TRX 原生转账历史、合约内部交易、Approval 详情或完整智能合约解析。TronGrid 的 TRC-20 元数据/估值最多覆盖前 60 个合约，超出部分不展示。
+- Tron 工具只覆盖 TRC-20 `Transfer` 记录和部分 TRC-20 余额；不包含 TRX 原生转账历史、合约内部交易、Approval 详情或完整智能合约解析。TronGrid 的 TRC-20 元数据/估值最多覆盖前 60 个合约，超出部分不展示；余额按 TronGrid 返回顺序展示，不保证按 USD 或可信度排序，同名、测试或空投代币需按合约地址核验。
 - Bitcoin 工具按 UTXO 净变化描述地址在单笔交易中的收/支，交易可能同时包含收款与找零；净额不等于该地址的经济盈亏。只读取 mempool.space 第一页交易，未实现翻页；`feeSats` 不归属到单一地址。公共实例限流或超时、内存池未确认波动和大量 UTXO 地址可能使部分字段不可用（会以 `warnings` 说明）。
 - 跨链状态只覆盖 LI.FI 索引入账的路径和 LayerZero 消息；其它桥、CEX 内部划转或未索引交易不会被发现。LI.FI 的 DONE/PENDING/FAILED 与 LayerZero 的 INFLIGHT/DELIVERED 等状态语义不同；两个平台同时未找到只能说明“当前未被这两个索引覆盖”，不能证明交易未上链、失败或资金未移动。
 - 插件不生成税务或合规意见，也不自动跨链追踪。MetaSleuth 网页可以用于人工可视化分析，工具结果会附带网页链接；这不等同于插件调用了 MetaSleuth 的追踪 API。

@@ -75,7 +75,7 @@ Solana/Tron 结果里：
 
 - `transfersFetched` 是本次拉取的原始条数，`transfersParsed` 是归一化后条数，`transfersMatched` 是方向/资产筛选后条数，`transfersReturned` 是最终返回条数；看 `coverage.pagesRequested`、`pagesFetched` 与 `hasMore`，`hasMore=true` 时必须说明还有更早记录未覆盖。增大 `pages` 会按页增加平台请求和 credits 消耗。
 - `crypto_track_solana` 的 `balances` 只取 Helius Wallet API 第一页（请求 `limit=100`，并包含原生 SOL，可能返回 101 项）并按 `balancesLimit` 截断；`usdValue` 用 DefiLlama 当前价格计算，`providerUsdValue` 是 Helius 自带的每小时估值，两者可能不同（即使 `includeUsd=false`，Helius 仍会返回该参考值）。`balancesPage.hasMore=true` 表示还有更多资产未取。
-- `crypto_track_tron` 的 `balances` 只对前 60 个 TRC-20 合约取元数据；`balancesPage.fetched` 是余额接口返回数量，`considered` 是实际取元数据的数量，`returned` 是展示数量。超过范围的代币不应被当作“全部持仓”。`trx` 是 TRX 原生余额；不要把 `transfers` 当作 TRX 转账历史。
+- `crypto_track_tron` 的 `balances` 只对前 60 个 TRC-20 合约取元数据；`balancesPage.fetched` 是余额接口返回数量，`considered` 是实际取元数据的数量，`returned` 是展示数量。超过范围的代币不应被当作“全部持仓”。余额按 TronGrid 返回顺序展示，不保证按 USD 或可信度排序；同名、测试或空投代币较多，需按合约地址核验。`trx` 是 TRX 原生余额；不要把 `transfers` 当作 TRX 转账历史。
 - 两者都只返回代币/SOL 或 TRC-20 转账，不解析程序调用、合约内部交易、NFT 完整清单或 ATA 创建；需要这些信息时要明确说当前工具未覆盖。
 - Solana/Tron 客户端对相同 GET 请求有约 30 秒内存缓存；重复查询会命中缓存并计入 `cacheHits`，不重复消耗平台额度。需要最新数据时可在 Solana/Tron/自动路由工具上传 `fresh: true` 强制刷新。
 - Bitcoin 工具返回 `balance`（confirmed/mempool/total sats 与 BTC）、`valuation`（BTC 当前近似 USD）、`transactions`（每笔的 `netSats`、`receivedSats`、`spentSats`、`direction`、整笔交易 `feeSats`、`counterparties`）、`coverage.pageMayBeTruncated`；`includeUtxos=true` 时返回按金额排序的 UTXO。每笔交易最多列出 8 个去重对手方；若 `counterpartiesTruncated:true`，用 `counterpartiesOmitted` 和 `counterpartyCount` 说明还有未展开的对手方。Bitcoin 没有 GoPlus 安全筛查，也没有 ERC-20/Solana/Tron 那种按资产汇总。

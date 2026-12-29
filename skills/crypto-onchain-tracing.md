@@ -19,7 +19,7 @@
 - `crypto_track_transaction`：当用户给交易哈希，或你需要确认某笔可疑/关键交易时调用。重点核对 `status`、`from`、`to`、`value`、`fee`、`blockNumber`、`timestamp`、`input.selector`、`logs.erc20TransferEvents`。
 - `crypto_track_transactions`：需要逐笔看普通交易或翻页时调用；`direction` 仅筛选当前页。
 - `crypto_track_solana`：Solana 地址用这个工具。先看 SOL/SPL 余额与最近代币/SOL 转账；余额只取 Helius Wallet API 第一页（请求 `limit=100` 并包含原生 SOL，可能返回 101 项），转账默认第一页、可用 `pages` 最多取 5 页（每页 100 条），都不是完整历史；用 `balancesPage.hasMore` 与 `coverage.hasMore` 说明未覆盖范围。
-- `crypto_track_tron`：Tron 地址用这个工具。它只看已确认的 TRC-20 Transfer 历史（默认第一页，可用 `pages` 最多 5 页，每页 100 条）以及 TRX/部分 TRC-20 余额；不含 TRX 原生转账、内部交易、Approval 或完整合约解析。余额元数据只覆盖前 60 个 TRC-20 合约，不能当作完整持仓。
+- `crypto_track_tron`：Tron 地址用这个工具。它只看已确认的 TRC-20 Transfer 历史（默认第一页，可用 `pages` 最多 5 页，每页 100 条）以及 TRX/部分 TRC-20 余额；不含 TRX 原生转账、内部交易、Approval 或完整合约解析。余额元数据只覆盖前 60 个 TRC-20 合约，不能当作完整持仓；余额顺序来自 TronGrid，不保证按 USD 或可信度排序，同名/测试/空投代币需按合约地址核验。
 - `crypto_track_bitcoin`：Bitcoin 地址用这个工具。读取 mempool.space 第一页交易并按 UTXO 计算该地址的净变化（`receivedSats - spentSats`）；`feeSats` 是整笔交易手续费，不是该地址份额。每笔最多列出 8 个对手方；`counterpartiesTruncated:true` 时还有未展开的对手方，不要据此说“所有对手方都在列表里”。`includeUtxos=true` 可看 UTXO；交易只取第一页（通常最多 50 条），不要当作完整历史。
 - `crypto_track_cross_chain`：当用户给出疑似桥接或跨链兑换的 EVM 源交易哈希时调用，同时查 LI.FI 与 LayerZero Scan。LI.FI 返回 status/substatus、桥/工具、发送/接收 leg 与 quote；LayerZero 返回消息状态、pathway、源/目标 tx 和验证状态。它只覆盖这两个平台各自索引的路径，不轮询。
 
