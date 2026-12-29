@@ -50,6 +50,12 @@ Bitcoin、跨链状态、DefiLlama 价格和 GoPlus 安全信号不需要 Key。
 
 对应工具是 `crypto_track_wallet`、`crypto_track_transactions`、`crypto_track_transaction`、`crypto_track_token_flows`、`crypto_track_solana`、`crypto_track_tron`、`crypto_track_bitcoin`、`crypto_track_cross_chain`、`crypto_track_labels`、`crypto_track_address`、`crypto_track_usage`。字段级的说明和排查规则在 `skills/` 和工具描述里，这里不展开。
 
+## 取舍
+
+这是个给 DSH 用的轻量查询插件，不是把所有平台 API 都包一遍。现在只接了做初步调查常用的只读接口；合约 ABI/源码和完整事件解码、TRX 原生转账与内部交易、Helius 的 DAS/增强交易、GoPlus 的地址与授权检测、LI.FI 报价/路由、DefiLlama 池子/TVL、LayerZero 地址维度查询、MetaSleuth Risk Score 等都没有接。
+
+这些能力大多属于更深的合约分析、资产组合或钱包安全、交易规划、市场研究、合规情报，放进这个插件会增加不少接口、额度和维护成本。以后如果确实遇到反复出现的需求，优先补现有链的数据缺口（例如 Tron 原生 TRX），而不是继续堆平台。
+
 ## 使用前须知
 
 - 很多查询只覆盖最近一页或有限窗口，不代表完整历史或全部持仓。

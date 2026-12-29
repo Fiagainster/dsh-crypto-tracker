@@ -14,7 +14,7 @@
 - **GoPlus（免费代币安全信号）**：`crypto_track_token_flows` 默认筛查返回的前几个 ERC-20；`crypto_track_solana`/`crypto_track_tron` 也默认筛查返回的 SPL/TRC-20 余额。EVM 返回 `security.signals`（蜜罐、未开源、隐藏 owner、高税率等）；Solana 使用独立接口字段（mintable/freezable/closable/metadataMutable/transferHook 等）。无需 API Key；不是风险评分或审计，未返回数据不等于安全。
 - **MetaSleuth**：地址情报来源。本插件只接入了 **Address Label API**，返回第三方维护的实体标签、分类、属性与描述链接。支持 EVM 以及 Solana(-3)/Tron(-2)/Bitcoin(-1)，可按地址格式自动识别；同一批 1–5 个地址必须同链。需要用户自己填入对应的 Address Label API Key；如账号启用了 Request Signing，还需 API Secret。
 - **不要**把 MetaSleuth 风险评分说成已接入。Risk Score API 是独立的付费 Key 和服务，当前插件不调用、不显示风险分。
-- 本插件不提供实时报价、自动监控、定时提醒、完整持仓、成本基础、税务或已实现盈亏。USD 字段只是窗口历史价格或当前查询点的近似估值。
+- 本插件是只读的初步调查子集，不是各平台 API 的全量客户端。未接入合约 ABI/源码与完整事件解码、TRX 原生转账/内部交易、Helius DAS/增强交易、GoPlus 地址/授权检测、LI.FI 报价/路由、DefiLlama 池子/TVL、MetaSleuth Risk Score 等；不要暗示这些能力可用。也不提供实时报价、自动监控、定时提醒、完整持仓、成本基础、税务或已实现盈亏。USD 字段只是窗口历史价格或当前查询点的近似估值。
 
 ## 先检查配置和用量
 
