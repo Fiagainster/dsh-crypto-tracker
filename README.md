@@ -24,18 +24,20 @@
 
 包名是 `dsh-crypto-tracker`，是一个纯 JavaScript 的 DSH bundle，不需要构建步骤，也没有第三方 npm 运行时依赖。
 
+> 下面的 `desktop` 是 DSH 的本地 **profile 名**示例，不是 GitHub 或 npm 账号。当前 DSH Desktop 会话使用的 profile 就是 `desktop`；如果你实际使用的 profile 名不同（可查看环境变量 `DSH_PROFILE` 或 DSH 的 profile 列表），请替换命令中的 `desktop`。如果已经在当前 profile 安装了本插件，不需要重复安装。
+
 ### 从 GitHub 安装
 
 在已安装 `dsh` CLI 的环境中执行：
 
 ```sh
-dsh plugin --profile <你的 profile> add github:Fiagainster/dsh-crypto-tracker
+dsh plugin --profile desktop add github:Fiagainster/dsh-crypto-tracker
 ```
 
 也可以下载 GitHub Releases 上的 `dsh-crypto-tracker-0.1.0.tgz`，再执行：
 
 ```sh
-dsh plugin --profile <你的 profile> add ./dsh-crypto-tracker-0.1.0.tgz
+dsh plugin --profile desktop add ./dsh-crypto-tracker-0.1.0.tgz
 ```
 
 ### 从本地开发目录安装
