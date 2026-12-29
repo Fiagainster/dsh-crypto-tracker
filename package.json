@@ -1,0 +1,68 @@
+{
+  "name": "dsh-crypto-tracker",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness plugin for EVM, Solana, Tron and Bitcoin tracking with Etherscan, Blockscout, Helius, TronGrid, mempool.space, LI.FI/LayerZero cross-chain status, DefiLlama pricing, GoPlus token-security signals and MetaSleuth labels.",
+  "author": "Fiagainster",
+  "homepage": "https://github.com/Fiagainster/dsh-crypto-tracker#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fiagainster/dsh-crypto-tracker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Fiagainster/dsh-crypto-tracker/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "crypto-tracker",
+    "ethereum",
+    "solana",
+    "tron",
+    "bitcoin"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "skills",
+    "locale/*.json",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "tests"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": "^0.4.0-rc.1",
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}
