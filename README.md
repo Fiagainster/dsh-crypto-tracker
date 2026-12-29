@@ -26,6 +26,14 @@
 
 > 下面的 `desktop` 是 DSH 的本地 **profile 名**示例，不是 GitHub 或 npm 账号。当前 DSH Desktop 会话使用的 profile 就是 `desktop`；如果你实际使用的 profile 名不同（可查看环境变量 `DSH_PROFILE` 或 DSH 的 profile 列表），请替换命令中的 `desktop`。如果已经在当前 profile 安装了本插件，不需要重复安装。
 
+### 从 npm 安装
+
+在已安装 `dsh` CLI 的环境中执行：
+
+```sh
+dsh plugin --profile desktop add dsh-crypto-tracker
+```
+
 ### 从 GitHub 安装
 
 在已安装 `dsh` CLI 的环境中执行：
@@ -47,8 +55,6 @@ dsh plugin --profile desktop add ./dsh-crypto-tracker-0.1.0.tgz
 3. 打开设置页，填入自己的 API Key，点击「保存密钥」。
 
 同一个配置面板也会显示在 **Plugins → 虚拟币追踪 → 设置** 标签页中；两处修改的是同一组凭据和设置。设置页默认只展示当前选中平台的表单，避免把每个平台的内容同时堆在一页。
-
-也可以用 DSH 的插件管理能力安装同一个绝对目录。发布包与本地目录使用同一套运行时文件。
 
 安装后如果页面还停留在旧版本，刷新一次 DSH Web 页面。设置页通过同源的 DSH Host 路由读写非敏感设置和用量；在非 Web 环境（例如 `file://`）中只能看到错误提示，请通过 DSH Web 界面打开设置。
 
@@ -162,8 +168,6 @@ Bitcoin 工具以 `mempool.space` 的 UTXO 数据计算每个地址在交易中�
 `crypto_track_cross_chain` 对同一个 EVM 源交易哈希并行查询 LI.FI 与 LayerZero。LI.FI 返回状态、substatus、桥/工具、发送与接收 leg、quote 摘要；LayerZero 返回每条消息的 pathway、源/目标状态、交易哈希、验证状态。两个平台互不替代：LI.FI 未找到只代表 LI.FI 未索引，LayerZero 未找到只代表没有对应消息；本工具不会把“未索引”说成“交易失败”，也不会自动轮询、重播或发起交易。
 
 跨链结果会省略空字段：未索引时 `lifi` 只保留 `provider`/`found`/`status`，`layerzero` 只保留 `found:false`（没有消息时不带空数组和计数）；未传筛选条件时省略 `filters`。这不会改变状态语义，`coverage.note` 仍提示未找到不等于失败。
-
-Skill 会指导 Agent 不要随意给所有对手方打标签、不要把标签当作事实结论，并始终说明数据覆盖范围。
 
 ## 用量、隐私与存储
 
