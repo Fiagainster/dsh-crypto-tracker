@@ -256,7 +256,7 @@ tests/                   Node 内置测试
 ## 发布说明
 
 - **GitHub Release**：版本号与 `vX.Y.Z` tag 保持一致，用 `npm pack` 生成 `dsh-crypto-tracker-X.Y.Z.tgz`，再执行 `gh release create vX.Y.Z dsh-crypto-tracker-X.Y.Z.tgz`。用户可以直接从 GitHub 仓库安装，或下载 Release tarball 安装。
-- **npm**：`package.json` 已移除 `private` 限制，`publishConfig.registry` 固定为 `https://registry.npmjs.org/`。维护者先在本机执行 `npm login --registry https://registry.npmjs.org/`，再执行 `npm publish`；npm 发布成功后才能用 `dsh plugin add dsh-crypto-tracker` 安装。
+- **npm**：`package.json` 已移除 `private` 限制，`publishConfig.registry` 固定为 `https://registry.npmjs.org/`。维护者先在本机执行 `npm login --registry https://registry.npmjs.org/`，再执行 `npm publish`；发布后用户可用 `dsh plugin --profile desktop add dsh-crypto-tracker` 安装。新包首次发布时 registry 可能短暂只显示 `0.0.0-stage` 占位版本，等处理完成或在 npmjs.com 确认后，确认 `npm view dsh-crypto-tracker versions` 出现实际版本号再宣告可用。
 - **DSH 插件发现**：DSH 不内置中央官方插件市场，Discover 使用用户自行添加的 format 1 索引源。GitHub 仓库已加 `dsh-plugin` 等 topics，供支持按 topic 采集的社区索引发现；安装本身不依赖任何中心索引。
 
 ## 官方资料
